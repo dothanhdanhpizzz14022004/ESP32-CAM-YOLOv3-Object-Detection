@@ -1,37 +1,28 @@
 /**********************************************************************
   Filename    : Camera Web Server
-  Description : The camera images captured by the ESP32S3 are displayed on the web page.
-  Auther      : www.freenove.com
-  Modification: 2024/07/01
+  Description : Stream ESP32-S3 camera images to a web page over Wi-Fi.
+  Note        : Wi-Fi credentials are stored in a local, ignored secrets.h.
 **********************************************************************/
 #include "esp_camera.h"
 #include <WiFi.h>
 #include "board_config.h"
+#include "../../secrets.h"
+
 // ===================
 // Select camera model
 // ===================
-//#define CAMERA_MODEL_WROVER_KIT // Has PSRAM
-//#define CAMERA_MODEL_ESP_EYE // Has PSRAM
-#define CAMERA_MODEL_ESP32S3_EYE // Has PSRAM
-//#define CAMERA_MODEL_M5STACK_PSRAM // Has PSRAM
-//#define CAMERA_MODEL_M5STACK_V2_PSRAM // M5Camera version B Has PSRAM
-//#define CAMERA_MODEL_M5STACK_WIDE // Has PSRAM
-//#define CAMERA_MODEL_M5STACK_ESP32CAM // No PSRAM
-//#define CAMERA_MODEL_M5STACK_UNITCAM // No PSRAM
-//#define CAMERA_MODEL_AI_THINKER // Has PSRAM
-//#define CAMERA_MODEL_TTGO_T_JOURNAL // No PSRAM
-// ** Espressif Internal Boards **
-//#define CAMERA_MODEL_ESP32_CAM_BOARD
-//#define CAMERA_MODEL_ESP32S2_CAM_BOARD
-//#define CAMERA_MODEL_ESP32S3_CAM_LCD
+//#define CAMERA_MODEL_WROVER_KIT
+//#define CAMERA_MODEL_ESP_EYE
+#define CAMERA_MODEL_ESP32S3_EYE
+//#define CAMERA_MODEL_M5STACK_PSRAM
+//#define CAMERA_MODEL_M5STACK_V2_PSRAM
+//#define CAMERA_MODEL_M5STACK_WIDE
+//#define CAMERA_MODEL_M5STACK_ESP32CAM
+//#define CAMERA_MODEL_M5STACK_UNITCAM
+//#define CAMERA_MODEL_AI_THINKER
+//#define CAMERA_MODEL_TTGO_T_JOURNAL
 
 #include "camera_pins.h"
-
-// ===========================
-// Enter your WiFi credentials
-// ===========================
-const char* ssid     = "TIEN DUNG";
-const char* password = "DODUCTRUNG";
 
 void startCameraServer();
 
@@ -61,59 +52,56 @@ void setup() {
   config.pin_reset = RESET_GPIO_NUM;
   config.xclk_freq_hz = 10000000;
   config.frame_size = FRAMESIZE_SVGA;
-  config.pixel_format = PIXFORMAT_JPEG; // for streaming
+  config.pixel_format = PIXFORMAT_JPEG;
   config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
   config.fb_location = CAMERA_FB_IN_PSRAM;
   config.jpeg_quality = 12;
   config.fb_count = 2;
-  
-  // if PSRAM IC present, init with UXGA resolution and higher JPEG quality
-  // for larger pre-allocated frame buffer.
-  if(psramFound()){
+
+  if (psramFound()) {
     config.jpeg_quality = 10;
     config.fb_count = 2;
     config.grab_mode = CAMERA_GRAB_LATEST;
   } else {
-    // Limit the frame size when PSRAM is not available
     config.fb_count = 1;
     config.fb_location = CAMERA_FB_IN_DRAM;
   }
 
-  // camera init
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    Serial.printf("Camera init failed with error 0x%x", err);
+    Serial.printf("Camera init failed with error 0x%x\n", err);
     return;
   }
 
-  sensor_t * s = esp_camera_sensor_get();
-  // initial sensors are flipped vertically and colors are a bit saturated
-  s->set_vflip(s, 0); // flip it back
-  s->set_brightness(s, 1); // up the brightness just a bit
-  s->set_saturation(s, 0); // lower the saturation
-  
-  WiFi.begin(ssid, password);
+  sensor_t *s = esp_camera_sensor_get();
+  s->set_vflip(s, 0);
+  s->set_brightness(s, 1);
+  s->set_saturation(s, 0);
+
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   WiFi.setSleep(false);
 
+  Serial.print("Connecting to Wi-Fi");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  while (WiFi.STA.hasIP() != true) {
-    Serial.print(".");
+
+  while (!WiFi.STA.hasIP()) {
     delay(500);
+    Serial.print(".");
   }
-  Serial.println("");
-  Serial.println("WiFi connected");
+
+  Serial.println();
+  Serial.println("Wi-Fi connected");
 
   startCameraServer();
 
-  Serial.print("Camera Ready! Use 'http://");
+  Serial.print("Camera Ready! Stream: http://");
   Serial.print(WiFi.localIP());
-  Serial.println("' to connect");
+  Serial.println(":81/stream");
 }
 
 void loop() {
-  // Do nothing. Everything is done in another task by the web server
   delay(10000);
 }
