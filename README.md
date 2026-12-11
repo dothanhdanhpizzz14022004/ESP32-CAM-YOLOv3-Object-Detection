@@ -141,10 +141,10 @@ http://<CAMERA_IP_ADDRESS>:81/stream
 
 The computer and camera must be connected to the same reachable network. Open the URL in a browser first to verify that the stream is available.
 
-Edit the `url` variable near the top of `detection.py` and replace the example address with the camera's current IP:
+Set the `CAMERA_STREAM_URL` environment variable to the camera's current stream URL. If it is not set, the script uses the default example address:
 
 ```python
-url = "http://192.168.1.100:81/stream"
+PowerShell example:\n\n```powershell\n$env:CAMERA_STREAM_URL = "http://<CAMERA_IP>:81/stream"\n```
 ```
 
 ## 6. Run object detection
